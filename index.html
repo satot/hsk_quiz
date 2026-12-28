@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSK4級 読解・文法 練習問題</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans JP"', '"Noto Sans SC"', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(15, 23, 42, 0.08)',
+            'soft-dark': '0 10px 30px -10px rgba(0, 0, 0, 0.45)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide-up { animation: fadeSlideUp 0.28s ease-out forwards; }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .is-playing { animation: pulseRing 1.1s ease-in-out infinite; }
+    button { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#f4f6fb] text-slate-800 dark:bg-[#0f172a] dark:text-slate-100 transition-colors duration-200 font-sans antialiased">
+
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10 flex flex-col min-h-screen">
+
+    <!-- ヘッダー -->
+    <header class="flex items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
+          漢
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+            HSK4級 読解・文法
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            音声・拼音付き・反復学習アプリ
+          </p>
+        </div>
+      </div>
+
+      <button
+        id="theme-toggle"
+        type="button"
+        aria-label="テーマを切り替え"
+        class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm"
+      >
+        <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9H21M3 12h1m15.36-6.36l-.7.7M6.34 17.66l-.7.7m12.72 0l-.7-.7M6.34 6.34l-.7-.7M12 7a5 5 0 100 10 5 5 0 000-10z" />
+        </svg>
+        <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- 音声非対応時の通知バナー -->
+    <div id="tts-warning" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs sm:text-sm">
+      お使いのブラウザは音声読み上げ機能（Web Speech API）に対応していないため、音声ボタンは無効になっています。
+    </div>
+
+    <!-- 読み込み・エラー表示 -->
+    <div id="loading-screen" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-8 text-center shadow-soft dark:shadow-soft-dark">
+      <p id="loading-text" class="text-sm sm:text-base text-slate-600 dark:text-slate-300">問題を読み込み中...</p>
+    </div>
+
+    <!-- クイズ画面 -->
+    <main id="quiz-screen" class="hidden flex-1 flex flex-col">
+      <div class="mb-5">
+        <div class="flex items-center justify-between text-xs sm:text-sm font-medium mb-2">
+          <div class="flex items-center gap-2">
+            <span id="mode-indicator" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-xs font-semibold">
+              復習モード
+            </span>
+            <span class="text-slate-600 dark:text-slate-300">
+              問題 <span id="current-index" class="font-bold text-indigo-600 dark:text-indigo-400">1</span> / <span id="total-count">10</span>
+            </span>
+          </div>
+          <span class="text-slate-500 dark:text-slate-400">
+            現在の正解数: <span id="live-score" class="font-semibold text-emerald-600 dark:text-emerald-400">0</span>
+          </span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-300 ease-out" style="width: 10%;"></div>
+        </div>
+      </div>
+
+      <section id="question-card" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-8 shadow-soft dark:shadow-soft-dark animate-fade-slide-up">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="section-badge" class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/50">
+              空欄補充
+            </span>
+            <span id="review-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              復習類題
+            </span>
+          </div>
+          <div id="question-audio-controls" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <div class="mb-6 space-y-3">
+          <p id="review-note" class="hidden text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300"></p>
+          <p id="question-prompt" class="text-sm sm:text-base font-medium text-slate-600 dark:text-slate-400"></p>
+          <div id="question-body" class="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-base sm:text-lg font-medium leading-relaxed text-slate-900 dark:text-slate-100 whitespace-pre-line"></div>
+        </div>
+
+        <div id="options-container" class="space-y-3"></div>
+
+        <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-xl border animate-fade-slide-up">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span id="feedback-icon" class="inline-flex items-center justify-center w-6 h-6 rounded-full text-white text-sm font-bold"></span>
+              <h3 id="feedback-title" class="font-bold text-base"></h3>
+            </div>
+            <div id="feedback-audio-controls" class="flex items-center gap-1.5"></div>
+          </div>
+
+          <p id="feedback-correct-answer" class="text-sm font-semibold mb-3"></p>
+
+          <div class="p-3.5 rounded-lg bg-white/75 dark:bg-slate-900/60 border border-current/10 space-y-2 mb-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider opacity-70 mb-0.5">中国語（正解文・本文）</p>
+              <p id="feedback-full-chinese" class="text-sm sm:text-base font-semibold leading-relaxed text-slate-900 dark:text-slate-100"></p>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider opacity-70 mb-0.5">拼音（ピンイン）</p>
+              <p id="feedback-pinyin" class="text-xs sm:text-sm font-medium text-indigo-700 dark:text-indigo-300 leading-relaxed"></p>
+            </div>
+            <div class="pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
+              <p class="text-[11px] font-semibold uppercase tracking-wider opacity-70 mb-0.5">日本語訳</p>
+              <p id="feedback-translation" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-current/10">
+            <p class="text-xs font-semibold uppercase tracking-wider opacity-75 mb-1">解説</p>
+            <p id="feedback-rationale" class="text-sm leading-relaxed whitespace-pre-line"></p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-end">
+          <button
+            id="next-btn"
+            type="button"
+            class="hidden inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-500/20 transition-all"
+          >
+            <span id="next-btn-label">次の問題へ</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 結果サマリー画面 -->
+    <section id="result-screen" class="hidden flex-1 space-y-6 animate-fade-slide-up">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-soft dark:shadow-soft-dark text-center">
+        <p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-1">練習完了</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">お疲れ様でした！</h2>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-12 mb-6">
+          <div>
+            <div class="text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white">
+              <span id="result-score" class="text-indigo-600 dark:text-indigo-400">0</span>
+              <span class="text-2xl text-slate-400 font-semibold"> / <span id="result-total">10</span></span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">正解数</p>
+          </div>
+          <div class="hidden sm:block w-px h-14 bg-slate-200 dark:bg-slate-800"></div>
+          <div>
+            <div class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400">
+              <span id="result-percent">0</span><span class="text-2xl font-bold">%</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">正答率</p>
+          </div>
+        </div>
+
+        <p id="result-message" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-md mx-auto mb-6"></p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            id="review-wrong-btn"
+            type="button"
+            class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm sm:text-base shadow-md shadow-amber-500/20 transition-all"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            間違えた問題だけ復習する (<span id="wrong-count-label">0</span>問)
+          </button>
+          <button
+            id="restart-btn"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-500/20 transition-all"
+          >
+            もう一度最初から解く
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-soft dark:shadow-soft-dark">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          分野別の正答状況
+        </h3>
+        <div id="category-stats" class="space-y-3"></div>
+      </div>
+
+      <div id="wrong-list-card" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-soft dark:shadow-soft-dark">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          間違えた問題の一覧と解説（拼音・音声付き）
+        </h3>
+        <div id="wrong-list-container" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <footer class="mt-8 text-center text-xs text-slate-400 dark:text-slate-500">
+      HSK4級 読解・文法 反復学習クイズ（音声合成：zh-CN）
+    </footer>
+  </div>
+
+  <script>
+    let RAW_QUESTIONS = [];
+    let ALL_QUESTIONS = [];
+    let activeQuestions = [];
+    let currentIndex = 0;
+    let userAnswers = [];
+    let isAnswered = false;
+    let isReviewMode = false;
+
+    const ttsSupported = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+    let currentPlayingBtn = null;
+    let speechTimer = null;
+
+    const ttsWarning = document.getElementById('tts-warning');
+    const loadingScreen = document.getElementById('loading-screen');
+    const loadingText = document.getElementById('loading-text');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const questionCard = document.getElementById('question-card');
+    const modeIndicator = document.getElementById('mode-indicator');
+    const currentIndexEl = document.getElementById('current-index');
+    const totalCountEl = document.getElementById('total-count');
+    const liveScoreEl = document.getElementById('live-score');
+    const progressBar = document.getElementById('progress-bar');
+
+    const sectionBadge = document.getElementById('section-badge');
+    const reviewBadge = document.getElementById('review-badge');
+    const reviewNoteEl = document.getElementById('review-note');
+    const questionAudioControls = document.getElementById('question-audio-controls');
+    const questionPrompt = document.getElementById('question-prompt');
+    const questionBody = document.getElementById('question-body');
+    const optionsContainer = document.getElementById('options-container');
+
+    const feedbackBox = document.getElementById('feedback-box');
+    const feedbackIcon = document.getElementById('feedback-icon');
+    const feedbackTitle = document.getElementById('feedback-title');
+    const feedbackAudioControls = document.getElementById('feedback-audio-controls');
+    const feedbackCorrectAnswer = document.getElementById('feedback-correct-answer');
+    const feedbackFullChinese = document.getElementById('feedback-full-chinese');
+    const feedbackPinyin = document.getElementById('feedback-pinyin');
+    const feedbackTranslation = document.getElementById('feedback-translation');
+    const feedbackRationale = document.getElementById('feedback-rationale');
+    const nextBtn = document.getElementById('next-btn');
+    const nextBtnLabel = document.getElementById('next-btn-label');
+
+    const resultScoreEl = document.getElementById('result-score');
+    const resultTotalEl = document.getElementById('result-total');
+    const resultPercentEl = document.getElementById('result-percent');
+    const resultMessageEl = document.getElementById('result-message');
+    const reviewWrongBtn = document.getElementById('review-wrong-btn');
+    const wrongCountLabel = document.getElementById('wrong-count-label');
+    const restartBtn = document.getElementById('restart-btn');
+    const categoryStatsEl = document.getElementById('category-stats');
+    const wrongListCard = document.getElementById('wrong-list-card');
+    const wrongListContainer = document.getElementById('wrong-list-container');
+
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const iconSun = document.getElementById('icon-sun');
+    const iconMoon = document.getElementById('icon-moon');
+
+    const PLAYING_CLASSES = ['is-playing', 'ring-2', 'ring-indigo-400', 'bg-indigo-100', 'dark:bg-indigo-900/60', 'text-indigo-700', 'dark:text-indigo-200'];
+
+    function shuffleArray(list) {
+      const arr = list.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function syncRationaleWithCorrectKey(rationale, correctKey) {
+      const text = String(rationale || '');
+      if (!text || !correctKey) return text;
+      return text
+        .replace(/(一致する|選ぶ|示す|当たる)[A-D](が正解です)/g, `$1${correctKey}$2`)
+        .replace(/(正解は\s*)[A-D](\s*です)/g, `$1${correctKey}$2`);
+    }
+
+    function stopSpeech() {
+      if (speechTimer) { clearTimeout(speechTimer); speechTimer = null; }
+      if (!ttsSupported) return;
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+      if (currentPlayingBtn) {
+        currentPlayingBtn.classList.remove(...PLAYING_CLASSES);
+        currentPlayingBtn = null;
+      }
+    }
+
+    function pickChineseVoice() {
+      if (!ttsSupported) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(v => v.lang === 'zh-CN') ||
+        voices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh-cn')) ||
+        voices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh')) ||
+        null
+      );
+    }
+
+    function speakChinese(text, rate, btnElement) {
+      if (!ttsSupported || !text) return;
+      if (currentPlayingBtn === btnElement) { stopSpeech(); return; }
+      stopSpeech();
+
+      try {
+        const utterance = new SpeechSynthesisUtterance(String(text));
+        utterance.lang = 'zh-CN';
+        utterance.rate = rate;
+        const zhVoice = pickChineseVoice();
+        if (zhVoice) utterance.voice = zhVoice;
+
+        currentPlayingBtn = btnElement;
+        btnElement.classList.add(...PLAYING_CLASSES);
+
+        const clearState = () => {
+          if (speechTimer) { clearTimeout(speechTimer); speechTimer = null; }
+          if (currentPlayingBtn === btnElement) {
+            btnElement.classList.remove(...PLAYING_CLASSES);
+            currentPlayingBtn = null;
+          }
+        };
+
+        utterance.onend = clearState;
+        utterance.onerror = clearState;
+        speechTimer = setTimeout(clearState, Math.max(4500, String(text).length * 260));
+
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utterance);
+      } catch (_) {
+        stopSpeech();
+      }
+    }
+
+    function createAudioButtonGroup(text) {
+      const wrap = document.createElement('div');
+      wrap.className = 'inline-flex items-center gap-1.5 flex-wrap';
+      const speakerSvg = `<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.07 4.93a10 10 0 010 14.14"/></svg>`;
+
+      const normalBtn = document.createElement('button');
+      normalBtn.type = 'button';
+      normalBtn.disabled = !ttsSupported;
+      normalBtn.title = '通常速度で中国語を読み上げる (1.0x)';
+      normalBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm';
+      normalBtn.innerHTML = `${speakerSvg}<span>通常</span>`;
+      normalBtn.addEventListener('click', (e) => { e.stopPropagation(); speakChinese(text, 1.0, normalBtn); });
+
+      const slowBtn = document.createElement('button');
+      slowBtn.type = 'button';
+      slowBtn.disabled = !ttsSupported;
+      slowBtn.title = 'ゆっくり中国語を読み上げる (0.7x)';
+      slowBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm';
+      slowBtn.innerHTML = `${speakerSvg}<span>ゆっくり</span>`;
+      slowBtn.addEventListener('click', (e) => { e.stopPropagation(); speakChinese(text, 0.7, slowBtn); });
+
+      wrap.appendChild(normalBtn);
+      wrap.appendChild(slowBtn);
+      return wrap;
+    }
+
+    if (ttsSupported) {
+      window.speechSynthesis.onvoiceschanged = () => pickChineseVoice();
+    } else {
+      ttsWarning.classList.remove('hidden');
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem('hsk4_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved === 'dark' || (!saved && prefersDark);
+      document.documentElement.classList.toggle('dark', isDark);
+      iconSun.classList.toggle('hidden', !isDark);
+      iconMoon.classList.toggle('hidden', isDark);
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('hsk4_theme', isDark ? 'dark' : 'light');
+      iconSun.classList.toggle('hidden', !isDark);
+      iconMoon.classList.toggle('hidden', isDark);
+    });
+
+    function parseOptions(raw) {
+      if (Array.isArray(raw)) return raw;
+      try { return JSON.parse(raw || '[]'); } catch (_) { return []; }
+    }
+
+    function resolveOrigAnswerIndex(rawAnswer, optsLength) {
+      if (typeof rawAnswer === 'number' && Number.isFinite(rawAnswer)) {
+        return Math.min(Math.max(0, Math.floor(rawAnswer)), Math.max(0, optsLength - 1));
+      }
+      const s = String(rawAnswer ?? '').trim().toUpperCase();
+      const letterMap = { A: 0, B: 1, C: 2, D: 3 };
+      if (s in letterMap) return Math.min(letterMap[s], Math.max(0, optsLength - 1));
+      const n = Number(s);
+      if (Number.isFinite(n)) return Math.min(Math.max(0, Math.floor(n)), Math.max(0, optsLength - 1));
+      return 0;
+    }
+
+    function normalizeQuestions(rows) {
+      return (rows || []).map((r, i) => {
+        const parsed = parseOptions(r.options || r.optionsJson);
+        const origAnsIdx = resolveOrigAnswerIndex(r.answer, parsed.length);
+        const isReview = r.isReview === true || r.isReview === 'TRUE' || Boolean(r.badge);
+
+        const tagged = parsed.map((o, idx) => ({
+          text: o.text ?? o.zh ?? '',
+          pinyin: o.pinyin ?? (o.ja ? `${o.py || ''} / ${o.ja}` : (o.py || '')),
+          isCorrect: idx === origAnsIdx
+        }));
+
+        const shuffled = shuffleArray(tagged).map((o, idx) => ({
+          key: String.fromCharCode(65 + idx),
+          text: o.text,
+          pinyin: o.pinyin,
+          isCorrect: o.isCorrect
+        }));
+
+        const correctOpt = shuffled.find(o => o.isCorrect) || shuffled[0] || { key: 'A', text: '', pinyin: '' };
+
+        return {
+          id: r.id ?? (i + 1),
+          section: r.category || r.section || '空欄補充',
+          badge: isReview ? '復習類題' : null,
+          reviewNote: r.reviewNote || '',
+          prompt: r.promptJa || r.prompt || '',
+          body: r.zh || r.body || '',
+          fullChinese: r.fullZh || r.fullChinese || r.zh || '',
+          audioQuestion: r.speakText || r.audioQuestion || r.fullZh || r.zh || '',
+          pinyin: r.fullPy || r.pinyin || '',
+          translation: r.fullJa || r.translation || '',
+          options: shuffled,
+          correctKey: correctOpt.key,
+          correctDisplay: `${correctOpt.key}. ${correctOpt.text}${correctOpt.pinyin ? ` (${correctOpt.pinyin})` : ''}`,
+          rationale: r.rationale || ''
+        };
+      });
+    }
+
+    function startQuiz(questions, reviewMode = false) {
+      stopSpeech();
+      activeQuestions = questions.slice();
+      currentIndex = 0;
+      userAnswers = [];
+      isAnswered = false;
+      isReviewMode = reviewMode;
+
+      loadingScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      quizScreen.classList.remove('hidden');
+      modeIndicator.classList.toggle('hidden', !reviewMode);
+
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderQuestion() {
+      stopSpeech();
+      isAnswered = false;
+      const q = activeQuestions[currentIndex];
+      const total = activeQuestions.length;
+
+      questionCard.classList.remove('animate-fade-slide-up');
+      void questionCard.offsetWidth;
+      questionCard.classList.add('animate-fade-slide-up');
+
+      currentIndexEl.textContent = currentIndex + 1;
+      totalCountEl.textContent = total;
+      liveScoreEl.textContent = userAnswers.filter(a => a.isCorrect).length;
+      progressBar.style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+      sectionBadge.textContent = q.section;
+      reviewBadge.classList.toggle('hidden', !q.badge);
+      // 回答前はネタバレ防止のため reviewNoteEl は非表示のままにする
+      reviewNoteEl.textContent = '';
+      reviewNoteEl.classList.add('hidden');
+
+      questionAudioControls.innerHTML = '';
+      questionAudioControls.appendChild(createAudioButtonGroup(q.audioQuestion || q.body));
+
+      questionPrompt.textContent = q.prompt;
+      questionBody.textContent = q.body;
+
+      feedbackBox.classList.add('hidden');
+      nextBtn.classList.add('hidden');
+      nextBtnLabel.textContent = (currentIndex === total - 1) ? '結果を見る' : '次の問題へ';
+
+      optionsContainer.innerHTML = '';
+      q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.key = opt.key;
+        btn.className = [
+          'option-btn w-full text-left p-4 rounded-xl border-2 transition-all duration-150 flex items-start gap-3.5',
+          'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700',
+          'hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30',
+          'focus:outline-none focus:ring-2 focus:ring-indigo-500/40'
+        ].join(' ');
+
+        const keyBadge = document.createElement('span');
+        keyBadge.className = 'option-key shrink-0 w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center transition-colors';
+        keyBadge.textContent = opt.key;
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'flex-1 pt-0.5';
+
+        const textSpan = document.createElement('div');
+        textSpan.className = 'text-sm sm:text-base font-medium text-slate-800 dark:text-slate-100 leading-snug';
+        textSpan.textContent = opt.text;
+        textWrap.appendChild(textSpan);
+
+        if (opt.pinyin) {
+          const pySpan = document.createElement('div');
+          pySpan.className = 'option-pinyin hidden text-xs text-indigo-600 dark:text-indigo-400 mt-1 font-medium';
+          pySpan.textContent = opt.pinyin;
+          textWrap.appendChild(pySpan);
+        }
+
+        btn.appendChild(keyBadge);
+        btn.appendChild(textWrap);
+        btn.addEventListener('click', () => handleSelectOption(opt.key));
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function handleSelectOption(selectedKey) {
+      if (isAnswered) return;
+      isAnswered = true;
+
+      const q = activeQuestions[currentIndex];
+      const chosenOpt = q.options.find(o => o.key === selectedKey);
+      const correctOpt = q.options.find(o => o.isCorrect) || q.options.find(o => o.key === q.correctKey) || q.options[0];
+      const isCorrect = Boolean(chosenOpt && chosenOpt.isCorrect);
+      const correctDisplay = correctOpt
+        ? `${correctOpt.key}. ${correctOpt.text}${correctOpt.pinyin ? ` (${correctOpt.pinyin})` : ''}`
+        : q.correctDisplay;
+
+      userAnswers.push({ question: q, selectedKey, isCorrect });
+      liveScoreEl.textContent = userAnswers.filter(a => a.isCorrect).length;
+
+      if (!isReviewMode && typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.saveAnswer({
+          id: q.id,
+          category: q.section,
+          isCorrect,
+          userAnswer: chosenOpt ? chosenOpt.text : selectedKey
+        });
+      }
+
+      optionsContainer.querySelectorAll('.option-btn').forEach(btn => {
+        const key = btn.dataset.key;
+        const keyBadge = btn.querySelector('.option-key');
+        const pyEl = btn.querySelector('.option-pinyin');
+        if (pyEl) pyEl.classList.remove('hidden');
+
+        btn.disabled = true;
+        btn.classList.remove('hover:border-indigo-400', 'dark:hover:border-indigo-500', 'hover:bg-indigo-50/40', 'dark:hover:bg-indigo-950/30');
+
+        if (correctOpt && key === correctOpt.key) {
+          btn.classList.remove('border-slate-200', 'dark:border-slate-700', 'bg-white', 'dark:bg-slate-800/40');
+          btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40', 'dark:border-emerald-500');
+          keyBadge.classList.remove('bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200');
+          keyBadge.classList.add('bg-emerald-500', 'text-white');
+        } else if (key === selectedKey && !isCorrect) {
+          btn.classList.remove('border-slate-200', 'dark:border-slate-700', 'bg-white', 'dark:bg-slate-800/40');
+          btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/40', 'dark:border-rose-500');
+          keyBadge.classList.remove('bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200');
+          keyBadge.classList.add('bg-rose-500', 'text-white');
+        } else {
+          btn.classList.add('opacity-70');
+        }
+      });
+
+      feedbackBox.className = 'mt-6 p-4 sm:p-5 rounded-xl border animate-fade-slide-up ';
+      if (isCorrect) {
+        feedbackBox.className += 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/30 dark:border-emerald-800/70 dark:text-emerald-100';
+        feedbackIcon.className = 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500 text-white text-sm font-bold';
+        feedbackIcon.textContent = '✓';
+        feedbackTitle.textContent = '正解です！';
+        feedbackCorrectAnswer.textContent = `正解：${correctDisplay}`;
+      } else {
+        feedbackBox.className += 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/30 dark:border-rose-800/70 dark:text-rose-100';
+        feedbackIcon.className = 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-500 text-white text-sm font-bold';
+        feedbackIcon.textContent = '✕';
+        feedbackTitle.textContent = '不正解…';
+        feedbackCorrectAnswer.textContent = `正解は「${correctDisplay}」です`;
+      }
+
+      feedbackAudioControls.innerHTML = '';
+      feedbackAudioControls.appendChild(createAudioButtonGroup(q.fullChinese));
+
+      feedbackFullChinese.textContent = q.fullChinese;
+      feedbackPinyin.textContent = q.pinyin;
+      feedbackTranslation.textContent = q.translation;
+      feedbackRationale.textContent = syncRationaleWithCorrectKey(q.rationale, correctOpt ? correctOpt.key : q.correctKey);
+      if (q.badge && q.reviewNote) {
+        reviewNoteEl.textContent = `${q.badge}：${q.reviewNote}`;
+        reviewNoteEl.classList.remove('hidden');
+      }
+
+      feedbackBox.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if (currentIndex < activeQuestions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    function showResults() {
+      stopSpeech();
+      quizScreen.classList.add('hidden');
+      resultScreen.classList.remove('hidden');
+
+      const total = activeQuestions.length;
+      const correctCount = userAnswers.filter(a => a.isCorrect).length;
+      const percent = Math.round((correctCount / total) * 100);
+      const wrongItems = userAnswers.filter(a => !a.isCorrect);
+
+      resultScoreEl.textContent = correctCount;
+      resultTotalEl.textContent = total;
+      resultPercentEl.textContent = percent;
+
+      if (percent === 100) resultMessageEl.textContent = '素晴らしい！全問正解です。この調子でHSK4級合格を目指しましょう！';
+      else if (percent >= 80) resultMessageEl.textContent = 'とても良い結果です！間違えた問題の拼音と音声を確認して完璧にしましょう。';
+      else if (percent >= 60) resultMessageEl.textContent = '合格ラインに近づいています。間違えた接続詞や文法を重点的に復習しましょう。';
+      else resultMessageEl.textContent = 'まずは解説と音声でしっかり確認し、間違えた問題だけ復習して反復学習しましょう！';
+
+      if (wrongItems.length > 0) {
+        wrongCountLabel.textContent = wrongItems.length;
+        reviewWrongBtn.classList.remove('hidden');
+      } else {
+        reviewWrongBtn.classList.add('hidden');
+      }
+
+      const categoryMap = new Map();
+      userAnswers.forEach(item => {
+        const cat = item.question.section;
+        if (!categoryMap.has(cat)) categoryMap.set(cat, { correct: 0, total: 0 });
+        const stat = categoryMap.get(cat);
+        stat.total++;
+        if (item.isCorrect) stat.correct++;
+      });
+
+      categoryStatsEl.innerHTML = '';
+      categoryMap.forEach((stat, cat) => {
+        const rate = Math.round((stat.correct / stat.total) * 100);
+        const barColor = rate === 100 ? 'bg-emerald-500' : (rate >= 50 ? 'bg-indigo-500' : 'bg-rose-500');
+        const row = document.createElement('div');
+        row.className = 'space-y-1.5';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs sm:text-sm">
+            <span class="font-medium text-slate-700 dark:text-slate-200">${cat}</span>
+            <span class="font-semibold text-slate-600 dark:text-slate-300">${stat.correct} / ${stat.total} (${rate}%)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${rate}%"></div>
+          </div>`;
+        categoryStatsEl.appendChild(row);
+      });
+
+      if (wrongItems.length === 0) {
+        wrongListCard.classList.add('hidden');
+      } else {
+        wrongListCard.classList.remove('hidden');
+        wrongListContainer.innerHTML = '';
+        wrongItems.forEach(item => {
+          const q = item.question;
+          const userOpt = q.options.find(o => o.key === item.selectedKey);
+          const correctOpt = q.options.find(o => o.isCorrect) || q.options.find(o => o.key === q.correctKey) || q.options[0];
+          const userOptText = userOpt ? `${userOpt.key}. ${userOpt.text}${userOpt.pinyin ? ` (${userOpt.pinyin})` : ''}` : item.selectedKey;
+          const correctOptText = correctOpt ? `${correctOpt.key}. ${correctOpt.text}${correctOpt.pinyin ? ` (${correctOpt.pinyin})` : ''}` : q.correctDisplay;
+
+          const card = document.createElement('div');
+          card.className = 'p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-3';
+
+          const headerRow = document.createElement('div');
+          headerRow.className = 'flex flex-wrap items-center justify-between gap-2';
+          headerRow.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">第${q.id}問</span>
+              <span class="text-xs font-medium text-indigo-600 dark:text-indigo-400">${q.section}</span>
+              ${q.badge ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">${q.badge}</span>` : ''}
+            </div>`;
+          headerRow.appendChild(createAudioButtonGroup(q.fullChinese));
+          card.appendChild(headerRow);
+
+          const textBlock = document.createElement('div');
+          textBlock.className = 'space-y-1';
+          textBlock.innerHTML = `
+            <p class="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">${q.fullChinese}</p>
+            <p class="text-xs sm:text-sm font-medium text-indigo-700 dark:text-indigo-300 leading-relaxed">${q.pinyin}</p>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">${q.translation}</p>`;
+          card.appendChild(textBlock);
+
+          const compareBlock = document.createElement('div');
+          compareBlock.className = 'flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm pt-2 border-t border-slate-200/80 dark:border-slate-700/80';
+          compareBlock.innerHTML = `
+            <span class="text-rose-600 dark:text-rose-400 font-medium">あなたの回答：${userOptText}</span>
+            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">正解：${correctOptText}</span>`;
+          card.appendChild(compareBlock);
+
+          const rationaleEl = document.createElement('p');
+          rationaleEl.className = 'text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed pt-2 border-t border-slate-200/80 dark:border-slate-700/80 whitespace-pre-line';
+          rationaleEl.textContent = syncRationaleWithCorrectKey(q.rationale, correctOpt ? correctOpt.key : q.correctKey);
+          card.appendChild(rationaleEl);
+
+          wrongListContainer.appendChild(card);
+        });
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    reviewWrongBtn.addEventListener('click', () => {
+      const wrongQuestions = userAnswers.filter(a => !a.isCorrect).map(a => a.question);
+      if (wrongQuestions.length > 0) startQuiz(wrongQuestions, true);
+    });
+
+    restartBtn.addEventListener('click', () => {
+      ALL_QUESTIONS = normalizeQuestions(RAW_QUESTIONS);
+      startQuiz(ALL_QUESTIONS, false);
+    });
+
+    initTheme();
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler((rows) => {
+          RAW_QUESTIONS = rows || [];
+          ALL_QUESTIONS = normalizeQuestions(RAW_QUESTIONS);
+          if (!ALL_QUESTIONS.length) {
+            loadingText.textContent = 'Dailyシートに問題がありません。';
+            return;
+          }
+          startQuiz(ALL_QUESTIONS, false);
+        })
+        .withFailureHandler((err) => {
+          loadingText.textContent = '読み込みエラー: ' + (err && err.message ? err.message : String(err));
+        })
+        .getDailyQuestions();
+    } else {
+      loadingText.textContent = 'GAS環境外で開かれています（google.script.run 未検出）。';
+    }
+  </script>
+</body>
+</html>

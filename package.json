@@ -1,0 +1,24 @@
+{
+  "name": "hsk_quiz",
+  "version": "1.0.0",
+  "description": "Google スプレッドシートをデータベースとし、Google Apps Script (GAS) の Web アプリとして動作する HSK4級 読解・文法セクションの反復学習ツールです。",
+  "main": "code.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/satot/hsk_quiz.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/satot/hsk_quiz/issues"
+  },
+  "homepage": "https://github.com/satot/hsk_quiz#readme",
+  "devDependencies": {
+    "@google/clasp": "^2.5.0"
+  }
+}
